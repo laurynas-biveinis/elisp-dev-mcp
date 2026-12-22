@@ -87,8 +87,7 @@ X is the input value that will be doubled."
   "Execute BODY with bytecode test file compiled and loaded.
 Handles compilation, loading, and cleanup of elisp-dev-mcp-bytecode-test.el."
   (declare (indent defun) (debug t))
-  `(let* ((source-file
-           (expand-file-name "elisp-dev-mcp-bytecode-test.el"))
+  `(let* ((source-file (expand-file-name "elisp-dev-mcp-bytecode-test.el"))
           (bytecode-file
            (concat (file-name-sans-extension source-file) ".elc")))
      (unwind-protect
@@ -103,12 +102,9 @@ Handles compilation, loading, and cleanup of elisp-dev-mcp-bytecode-test.el."
   "Execute BODY with compressed test file loaded.
 Loads elisp-dev-mcp-compressed-test.el.gz and cleans up the loaded function."
   (declare (indent defun) (debug t))
-  `(let* ((test-dir
-           (file-name-directory
-            (locate-library "elisp-dev-mcp-test")))
+  `(let* ((test-dir (file-name-directory (locate-library "elisp-dev-mcp-test")))
           (source-file
-           (expand-file-name "elisp-dev-mcp-compressed-test.el"
-                             test-dir))
+           (expand-file-name "elisp-dev-mcp-compressed-test.el" test-dir))
           (original-load-path load-path))
      (unwind-protect
          (progn
@@ -121,8 +117,7 @@ Loads elisp-dev-mcp-compressed-test.el.gz and cleans up the loaded function."
            (should (load "elisp-dev-mcp-compressed-test" nil t))
            ,@body)
        (setq load-path original-load-path)
-       (fmakunbound
-        'elisp-dev-mcp-compressed-test--sample-function))))
+       (fmakunbound 'elisp-dev-mcp-compressed-test--sample-function))))
 
 (defmacro elisp-dev-mcp-test--with-temp-dir (var prefix &rest body)
   "Execute BODY with VAR bound to a temp directory.
@@ -136,8 +131,7 @@ PREFIX is passed to `make-temp-file'."
        (when (file-directory-p ,var)
          (delete-directory ,var t)))))
 
-(defun elisp-dev-mcp-test--with-bytecode-describe-function
-    (function-name)
+(defun elisp-dev-mcp-test--with-bytecode-describe-function (function-name)
   "Describe FUNCTION-NAME after loading bytecode file.
 Returns the description text."
   (elisp-dev-mcp-test--with-bytecode-file
@@ -145,14 +139,12 @@ Returns the description text."
       (mcp-server-lib-ert-call-tool
        "elisp-describe-function" `((function . ,function-name))))))
 
-(defun elisp-dev-mcp-test--with-bytecode-get-definition
-    (function-name)
+(defun elisp-dev-mcp-test--with-bytecode-get-definition (function-name)
   "Get definition data for FUNCTION-NAME after loading bytecode file.
 Returns the parsed JSON response."
   (elisp-dev-mcp-test--with-bytecode-file
     (elisp-dev-mcp-test--with-server
-      (elisp-dev-mcp-test--get-definition-response-data
-       function-name))))
+      (elisp-dev-mcp-test--get-definition-response-data function-name))))
 
 ;;; Test variables
 
@@ -214,16 +206,12 @@ Returns the parsed JSON response."
   "Verify that RESPONSE is an error response matching ERROR-PATTERN."
   (should
    (string-match-p
-    error-pattern
-    (mcp-server-lib-ert-check-text-response response t))))
+    error-pattern (mcp-server-lib-ert-check-text-response response t))))
 
-(defun elisp-dev-mcp-test--verify-tool-call-error
-    (tool-name args expected-msg)
+(defun elisp-dev-mcp-test--verify-tool-call-error (tool-name args expected-msg)
   "Call TOOL-NAME with ARGS and verify the error response is EXPECTED-MSG."
   (elisp-dev-mcp-test--with-server
-    (let* ((req
-            (mcp-server-lib-create-tools-call-request
-             tool-name 1 args))
+    (let* ((req (mcp-server-lib-create-tools-call-request tool-name 1 args))
            (resp
             (mcp-server-lib-process-jsonrpc-parsed
              req mcp-server-lib-ert-server-id)))
@@ -232,36 +220,28 @@ Returns the parsed JSON response."
 (defun elisp-dev-mcp-test--verify-empty-name (tool-name param-name)
   "Verify empty name handling for TOOL-NAME with PARAM-NAME."
   (elisp-dev-mcp-test--verify-tool-call-error
-   tool-name
-   `((,param-name . ""))
-   (format "Empty %s name" param-name)))
+   tool-name `((,param-name . "")) (format "Empty %s name" param-name)))
 
 (defun elisp-dev-mcp-test--verify-invalid-type (tool-name param-name)
   "Verify invalid type handling for TOOL-NAME with PARAM-NAME."
   (elisp-dev-mcp-test--verify-tool-call-error
-   tool-name
-   `((,param-name . 123))
-   (format "Invalid %s name" param-name)))
+   tool-name `((,param-name . 123)) (format "Invalid %s name" param-name)))
 
-(defun elisp-dev-mcp-test--get-definition-response-data
-    (function-name)
+(defun elisp-dev-mcp-test--get-definition-response-data (function-name)
   "Get function definition response data for FUNCTION-NAME.
 Returns the parsed JSON response object."
   (let ((text
          (mcp-server-lib-ert-call-tool
-          "elisp-get-function-definition"
-          `((function . ,function-name)))))
+          "elisp-get-function-definition" `((function . ,function-name)))))
     (json-read-from-string text)))
 
-(defun elisp-dev-mcp-test--definition-fields
-    (parsed-resp expected-file)
+(defun elisp-dev-mcp-test--definition-fields (parsed-resp expected-file)
   "Assert PARSED-RESP is from EXPECTED-FILE; return (source start-line end-line)."
   (let ((source (assoc-default 'source parsed-resp))
         (file-path (assoc-default 'file-path parsed-resp))
         (start-line (assoc-default 'start-line parsed-resp))
         (end-line (assoc-default 'end-line parsed-resp)))
-    (should
-     (string= (file-name-nondirectory file-path) expected-file))
+    (should (string= (file-name-nondirectory file-path) expected-file))
     (list source start-line end-line)))
 
 (defun elisp-dev-mcp-test--verify-compressed-sample-definition ()
@@ -275,18 +255,15 @@ Returns the parsed JSON response object."
       (should source)
       (should
        (string-match-p
-        "defun elisp-dev-mcp-compressed-test--sample-function"
-        source))
+        "defun elisp-dev-mcp-compressed-test--sample-function" source))
       (should (string-match-p "Header comment" source))
       (should
-       (string-match-p
-        "elisp-dev-mcp-compressed-test\\.el" file-path)))))
+       (string-match-p "elisp-dev-mcp-compressed-test\\.el" file-path)))))
 
 (defun elisp-dev-mcp-test--verify-header-comment-docstring (text)
   "Verify describe-function TEXT shows the with-header-comment docstring/params."
   ;; Should include the docstring
-  (should
-   (string-match-p "Sample function with a header comment" text))
+  (should (string-match-p "Sample function with a header comment" text))
   ;; Should include parameter documentation
   (should (string-match-p "ARG1 is the first argument" text)))
 
@@ -300,15 +277,13 @@ Returns the parsed JSON response object."
   (should (string-match-p ";;; mcp-server-lib.el ends here" text)))
 
 (defun elisp-dev-mcp-test--verify-definition-in-test-file
-    (function-name
-     expected-start-line expected-end-line expected-source)
+    (function-name expected-start-line expected-end-line expected-source)
   "Verify function definition for FUNCTION-NAME is in test file.
 Checks that the function is defined in elisp-dev-mcp-test.el with
 EXPECTED-START-LINE, EXPECTED-END-LINE and EXPECTED-SOURCE."
   (let* ((fields
           (elisp-dev-mcp-test--definition-fields
-           (elisp-dev-mcp-test--get-definition-response-data
-            function-name)
+           (elisp-dev-mcp-test--get-definition-response-data function-name)
            "elisp-dev-mcp-test.el"))
          (source (nth 0 fields))
          (start-line (nth 1 fields))
@@ -322,8 +297,7 @@ EXPECTED-START-LINE, EXPECTED-END-LINE and EXPECTED-SOURCE."
   "Verify interactive function definition for FUNCTION-NAME.
 EXPECTED-PATTERNS is a list of regex patterns that should match in the source."
   (let* ((parsed-resp
-          (elisp-dev-mcp-test--get-definition-response-data
-           function-name))
+          (elisp-dev-mcp-test--get-definition-response-data function-name))
          (source (assoc-default 'source parsed-resp))
          (file-path (assoc-default 'file-path parsed-resp)))
 
@@ -350,8 +324,7 @@ LIBRARY-OR-PATH can be a library name or absolute file path.
 Returns the file contents as a string."
   (elisp-dev-mcp-test--with-server
     (mcp-server-lib-ert-call-tool
-     "elisp-read-source-file"
-     `((library-or-path . ,library-or-path)))))
+     "elisp-read-source-file" `((library-or-path . ,library-or-path)))))
 
 (defun elisp-dev-mcp-test--verify-read-source-file-fails
     (library-or-path error-pattern)
@@ -386,13 +359,11 @@ Returns the file contents as a string."
 
 (ert-deftest elisp-dev-mcp-test-describe-invalid-function-type ()
   "Test that `describe-function' handles non-string function names properly."
-  (elisp-dev-mcp-test--verify-invalid-type
-   "elisp-describe-function" 'function))
+  (elisp-dev-mcp-test--verify-invalid-type "elisp-describe-function" 'function))
 
 (ert-deftest elisp-dev-mcp-test-describe-empty-string-function ()
   "Test that `describe-function' MCP handler handles empty string properly."
-  (elisp-dev-mcp-test--verify-empty-name
-   "elisp-describe-function" 'function))
+  (elisp-dev-mcp-test--verify-empty-name "elisp-describe-function" 'function))
 
 (ert-deftest elisp-dev-mcp-test-describe-variable-as-function ()
   "Test that `describe-function' MCP handler handles variable names properly."
@@ -424,8 +395,7 @@ Returns the file contents as a string."
            (mcp-server-lib-ert-call-tool
             "elisp-describe-function"
             `((function . "elisp-dev-mcp-test--inline-function")))))
-      (should
-       (string-match-p "elisp-dev-mcp-test--inline-function" text))
+      (should (string-match-p "elisp-dev-mcp-test--inline-function" text))
       (should (string-match-p "inline" text)))))
 
 (ert-deftest elisp-dev-mcp-test-describe-regular-function ()
@@ -434,12 +404,9 @@ Returns the file contents as a string."
     (let ((text
            (mcp-server-lib-ert-call-tool
             "elisp-describe-function"
-            `((function .
-                        "elisp-dev-mcp-test--with-header-comment")))))
+            `((function . "elisp-dev-mcp-test--with-header-comment")))))
       ;; Should contain the function name
-      (should
-       (string-match-p
-        "elisp-dev-mcp-test--with-header-comment" text))
+      (should (string-match-p "elisp-dev-mcp-test--with-header-comment" text))
       ;; Should show it's in the test file
       (should (string-match-p "elisp-dev-mcp-test\\.el" text))
       ;; Should show the function signature with arguments
@@ -454,13 +421,10 @@ Returns the file contents as a string."
     (let ((text
            (mcp-server-lib-ert-call-tool
             "elisp-describe-function"
-            `((function
-               .
-               "elisp-dev-mcp-no-checkdoc-test--no-docstring")))))
+            `((function . "elisp-dev-mcp-no-checkdoc-test--no-docstring")))))
       ;; Should contain the function name
       (should
-       (string-match-p
-        "elisp-dev-mcp-no-checkdoc-test--no-docstring" text))
+       (string-match-p "elisp-dev-mcp-no-checkdoc-test--no-docstring" text))
       (elisp-dev-mcp-test--check-closure-text text)
       ;; Should show argument list (uppercase) in the signature
       (should
@@ -475,26 +439,21 @@ Returns the file contents as a string."
     (let ((text
            (mcp-server-lib-ert-call-tool
             "elisp-describe-function"
-            `((function
-               .
-               "elisp-dev-mcp-no-checkdoc-test--empty-docstring")))))
+            `((function . "elisp-dev-mcp-no-checkdoc-test--empty-docstring")))))
       ;; Should contain the function name
       (should
-       (string-match-p
-        "elisp-dev-mcp-no-checkdoc-test--empty-docstring" text))
+       (string-match-p "elisp-dev-mcp-no-checkdoc-test--empty-docstring" text))
       (elisp-dev-mcp-test--check-closure-text text)
       ;; Should show argument list (uppercase) in the signature
       (should
        (string-match-p
         "elisp-dev-mcp-no-checkdoc-test--empty-docstring X Y)" text))
       ;; Should show it's in the test file
-      (should
-       (string-match-p "elisp-dev-mcp-no-checkdoc-test\\.el" text))
+      (should (string-match-p "elisp-dev-mcp-no-checkdoc-test\\.el" text))
       ;; Should show the function signature with arguments
       (should
        (string-match-p
-        "elisp-dev-mcp-no-checkdoc-test--empty-docstring X Y)"
-        text)))))
+        "elisp-dev-mcp-no-checkdoc-test--empty-docstring X Y)" text)))))
 
 (defun elisp-dev-mcp-test--find-tools-in-tools-list ()
   "Get the current list of MCP tools as returned by the server.
@@ -545,8 +504,7 @@ Any tool not found will be nil in the list."
   "Test that whitespace-only string input is rejected with appropriate error."
   (elisp-dev-mcp-test--verify-read-source-file-fails "   " "Invalid"))
 
-(ert-deftest elisp-dev-mcp-test-tools-registration-and-unregistration
-    ()
+(ert-deftest elisp-dev-mcp-test-tools-registration-and-unregistration ()
   "Test tools registration, annotations, and proper unregistration."
   ;; First test that tools are properly registered with annotations
   (unwind-protect
@@ -579,15 +537,13 @@ Any tool not found will be nil in the list."
                     read-source-file-tool))
             (let ((annotations (assoc-default 'annotations tool)))
               (should annotations)
-              (should
-               (eq (assoc-default 'readOnlyHint annotations) t))))
+              (should (eq (assoc-default 'readOnlyHint annotations) t))))
 
           ;; Now test unregistration
           (elisp-dev-mcp-disable)
 
           ;; Get updated tools list and verify tools are unregistered
-          (let ((tools
-                 (elisp-dev-mcp-test--find-tools-in-tools-list)))
+          (let ((tools (elisp-dev-mcp-test--find-tools-in-tools-list)))
             (should-not (nth 0 tools)) ;; describe-function should be gone
             (should-not (nth 1 tools)) ;; get-definition should be gone
             (should-not (nth 2 tools)) ;; describe-variable should be gone
@@ -616,8 +572,7 @@ VALUE is multiplied by 2.\"
    '((function . "non-existent-function-xyz"))
    "Function non-existent-function-xyz is not found"))
 
-(ert-deftest elisp-dev-mcp-test-get-function-definition-invalid-type
-    ()
+(ert-deftest elisp-dev-mcp-test-get-function-definition-invalid-type ()
   "Test that `elisp-get-function-definition' handles non-string names."
   (elisp-dev-mcp-test--verify-invalid-type
    "elisp-get-function-definition" 'function))
@@ -660,8 +615,7 @@ Returns the sum of ARG1 and ARG2.\"
   "Test interactively defined functions with get-function-definition."
   (elisp-dev-mcp-test--with-server
     ;; Define a function interactively (not from a file)
-    (let* ((test-function-name
-            "elisp-dev-mcp-test--interactive-function")
+    (let* ((test-function-name "elisp-dev-mcp-test--interactive-function")
            (sym (intern test-function-name)))
       (unwind-protect
           (progn
@@ -682,8 +636,7 @@ Returns the sum of ARG1 and ARG2.\"
   "Test interactively defined functions with complex args."
   (elisp-dev-mcp-test--with-server
     ;; Define a function interactively with special parameter specifiers
-    (let* ((test-function-name
-            "elisp-dev-mcp-test--interactive-complex-args")
+    (let* ((test-function-name "elisp-dev-mcp-test--interactive-complex-args")
            (sym (intern test-function-name)))
       (unwind-protect
           (progn
@@ -707,8 +660,7 @@ D captures remaining arguments."
               (should source)
               (should (string-match-p "defun" source))
               (should (string-match-p test-function-name source))
-              (should
-               (string-match-p "(a b &optional c &rest d)" source))
+              (should (string-match-p "(a b &optional c &rest d)" source))
               (should (string-match-p "list a b c d" source))
               (should (string-match-p "A and B are required" source))
               (should (string-match-p "interactive" file-path))))
@@ -728,9 +680,7 @@ D captures remaining arguments."
       (should (string-match-p "alias" text))
 
       ;; Should mention the original function
-      (should
-       (string-match-p
-        "elisp-dev-mcp-test--with-header-comment" text))
+      (should (string-match-p "elisp-dev-mcp-test--with-header-comment" text))
 
       ;; Should include the custom docstring of the alias
       (should (string-match-p "This is an alias for" text)))))
@@ -749,27 +699,21 @@ D captures remaining arguments."
       ;; 1. The defalias keyword
       (should (string-match-p "defalias" source))
       ;; 2. The alias function name (quoted)
-      (should
-       (string-match-p
-        "'elisp-dev-mcp-test--aliased-function" source))
+      (should (string-match-p "'elisp-dev-mcp-test--aliased-function" source))
       ;; 3. The target function name (quoted with hash)
       (should
-       (string-match-p
-        "#'elisp-dev-mcp-test--with-header-comment" source))
+       (string-match-p "#'elisp-dev-mcp-test--with-header-comment" source))
       ;; 4. The docstring (important component)
       (should (string-match-p "\"This is an alias for" source))
 
       ;; Verify file path is correct
       (should
-       (string=
-        (file-name-nondirectory file-path)
-        "elisp-dev-mcp-test.el")))))
+       (string= (file-name-nondirectory file-path) "elisp-dev-mcp-test.el")))))
 
 (ert-deftest elisp-dev-mcp-test-get-special-form-definition ()
   "Test that `elisp-get-function-definition' handles special forms correctly."
   (elisp-dev-mcp-test--with-server
-    (let* ((parsed-resp
-            (elisp-dev-mcp-test--get-definition-response-data "if"))
+    (let* ((parsed-resp (elisp-dev-mcp-test--get-definition-response-data "if"))
            (is-c-function (assoc-default 'is-c-function parsed-resp))
            (function-name (assoc-default 'function-name parsed-resp))
            (message (assoc-default 'message parsed-resp)))
@@ -787,14 +731,12 @@ D captures remaining arguments."
   (elisp-dev-mcp-test--with-compressed-file
     (elisp-dev-mcp-test--verify-compressed-sample-definition)))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-function-definition-compressed-no-auto-mode
+(ert-deftest elisp-dev-mcp-test-get-function-definition-compressed-no-auto-mode
     ()
   "Read .el.gz via `elisp-get-function-definition' with compression mode off.
 This verifies that the code can read from .gz files even without
 `auto-compression-mode' enabled."
-  (let ((test-dir
-         (file-name-directory (locate-library "elisp-dev-mcp-test")))
+  (let ((test-dir (file-name-directory (locate-library "elisp-dev-mcp-test")))
         (original-load-path load-path)
         (original-auto-compression-mode auto-compression-mode))
     (unwind-protect
@@ -804,12 +746,10 @@ This verifies that the code can read from .gz files even without
           ;; Verify setup: only .gz exists
           (should
            (file-exists-p
-            (expand-file-name "elisp-dev-mcp-compressed-test.el.gz"
-                              test-dir)))
+            (expand-file-name "elisp-dev-mcp-compressed-test.el.gz" test-dir)))
           (should-not
            (file-exists-p
-            (expand-file-name "elisp-dev-mcp-compressed-test.el"
-                              test-dir)))
+            (expand-file-name "elisp-dev-mcp-compressed-test.el" test-dir)))
           ;; Load using library name (not full path) so load-history is correct
           (load "elisp-dev-mcp-compressed-test" nil t)
           ;; Verify find-lisp-object-file-name returns the .gz path
@@ -830,8 +770,7 @@ This verifies that the code can read from .gz files even without
          -1))
       (fmakunbound 'elisp-dev-mcp-compressed-test--sample-function))))
 
-(ert-deftest elisp-dev-mcp-test-get-empty-string-function-definition
-    ()
+(ert-deftest elisp-dev-mcp-test-get-empty-string-function-definition ()
   "Test that `elisp-get-function-definition' handles empty string properly."
   (elisp-dev-mcp-test--verify-empty-name
    "elisp-get-function-definition" 'function))
@@ -841,17 +780,14 @@ This verifies that the code can read from .gz files even without
   (elisp-dev-mcp-test--with-server
     (let* ((req
             (mcp-server-lib-create-tools-call-request
-             "elisp-get-function-definition"
-             1
-             `((function . "load-path"))))
+             "elisp-get-function-definition" 1 `((function . "load-path"))))
            (resp
             (mcp-server-lib-process-jsonrpc-parsed
              req mcp-server-lib-ert-server-id)))
       (elisp-dev-mcp-test--verify-error-resp
        resp "Function load-path is not found"))))
 
-(ert-deftest elisp-dev-mcp-test-get-function-definition-no-docstring
-    ()
+(ert-deftest elisp-dev-mcp-test-get-function-definition-no-docstring ()
   "Test `elisp-get-function-definition' with undocumented functions."
   (elisp-dev-mcp-test--with-server
     (let* ((parsed-resp
@@ -862,17 +798,14 @@ This verifies that the code can read from .gz files even without
 
       (should
        (string=
-        (file-name-nondirectory file-path)
-        "elisp-dev-mcp-no-checkdoc-test.el"))
+        (file-name-nondirectory file-path) "elisp-dev-mcp-no-checkdoc-test.el"))
       (should
        (string=
         source
         "(defun elisp-dev-mcp-no-checkdoc-test--no-docstring (x y)
   (+ x y))")))))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-function-definition-empty-docstring
-    ()
+(ert-deftest elisp-dev-mcp-test-get-function-definition-empty-docstring ()
   "Test `elisp-get-function-definition' with empty docstring functions."
   (elisp-dev-mcp-test--with-server
     (let* ((parsed-resp
@@ -883,8 +816,7 @@ This verifies that the code can read from .gz files even without
 
       (should
        (string=
-        (file-name-nondirectory file-path)
-        "elisp-dev-mcp-no-checkdoc-test.el"))
+        (file-name-nondirectory file-path) "elisp-dev-mcp-no-checkdoc-test.el"))
       (should
        (string=
         source
@@ -892,14 +824,12 @@ This verifies that the code can read from .gz files even without
   \"\"
   (+ x y))")))))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-interactive-function-definition-no-docstring
+(ert-deftest elisp-dev-mcp-test-get-interactive-function-definition-no-docstring
     ()
   "Test get-function-definition for dynamically defined function w/o docstring."
   (elisp-dev-mcp-test--with-server
     ;; Define a function interactively without a docstring
-    (let* ((test-function-name
-            "elisp-dev-mcp-test--interactive-no-docstring")
+    (let* ((test-function-name "elisp-dev-mcp-test--interactive-no-docstring")
            (sym (intern test-function-name)))
       (unwind-protect
           (progn
@@ -963,14 +893,11 @@ This verifies that the code can read from .gz files even without
     (let ((text
            (mcp-server-lib-ert-call-tool
             "elisp-describe-function"
-            `((function
-               .
-               "elisp-dev-mcp-dynamic-test--with-header-comment")))))
+            `((function . "elisp-dev-mcp-dynamic-test--with-header-comment")))))
 
       ;; Should contain the function name
       (should
-       (string-match-p
-        "elisp-dev-mcp-dynamic-test--with-header-comment" text))
+       (string-match-p "elisp-dev-mcp-dynamic-test--with-header-comment" text))
       ;; Should show it's in the dynamic binding test file
       (should (string-match-p "elisp-dev-mcp-dynamic-test\\.el" text))
       ;; Should show as "Lisp function" not "Lisp closure"
@@ -978,9 +905,7 @@ This verifies that the code can read from .gz files even without
       (should-not (string-match-p "closure" text))
       (elisp-dev-mcp-test--verify-header-comment-docstring text))))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-dynamic-binding-function-definition
-    ()
+(ert-deftest elisp-dev-mcp-test-get-dynamic-binding-function-definition ()
   "Test 'get-function-definition' with lexical-binding: nil functions."
   (elisp-dev-mcp-test--with-server
     ;; Load the dynamic binding test file
@@ -998,8 +923,7 @@ This verifies that the code can read from .gz files even without
       ;; Verify file path is the dynamic binding file
       (should
        (string=
-        (file-name-nondirectory file-path)
-        "elisp-dev-mcp-dynamic-test.el"))
+        (file-name-nondirectory file-path) "elisp-dev-mcp-dynamic-test.el"))
       (should (= start-line 32))
       (should (= end-line 42))
       (should
@@ -1017,12 +941,10 @@ ARG2 is the second argument.
 Returns the sum of ARG1 and ARG2.\"
   (+ arg1 arg2))")))))
 
-(ert-deftest elisp-dev-mcp-test-describe-interactive-dynamic-function
-    ()
+(ert-deftest elisp-dev-mcp-test-describe-interactive-dynamic-function ()
   "Test 'describe-function' with interactively defined dynamic function."
   (elisp-dev-mcp-test--with-server
-    (let* ((test-function-name
-            "elisp-dev-mcp-test--interactive-dynamic-func")
+    (let* ((test-function-name "elisp-dev-mcp-test--interactive-dynamic-func")
            (sym (intern test-function-name))
            (lexical-binding nil))
       (unwind-protect
@@ -1040,11 +962,9 @@ X and Y are dynamically scoped arguments."
                     `((function . ,test-function-name)))))
               (should (string-match-p test-function-name text))
               (elisp-dev-mcp-test--check-dynamic-text text)
+              (should (string-match-p "dynamically scoped interactive" text))
               (should
-               (string-match-p "dynamically scoped interactive" text))
-              (should
-               (string-match-p
-                (format "%s X Y)" test-function-name) text))))
+               (string-match-p (format "%s X Y)" test-function-name) text))))
 
         (fmakunbound sym)))))
 
@@ -1075,13 +995,11 @@ X and Y are dynamically scoped arguments."
 
 (ert-deftest elisp-dev-mcp-test-describe-invalid-variable-type ()
   "Test that `describe-variable' handles non-string variable names properly."
-  (elisp-dev-mcp-test--verify-invalid-type
-   "elisp-describe-variable" 'variable))
+  (elisp-dev-mcp-test--verify-invalid-type "elisp-describe-variable" 'variable))
 
 (ert-deftest elisp-dev-mcp-test-describe-empty-string-variable ()
   "Test that `describe-variable' MCP handler handles empty string properly."
-  (elisp-dev-mcp-test--verify-empty-name
-   "elisp-describe-variable" 'variable))
+  (elisp-dev-mcp-test--verify-empty-name "elisp-describe-variable" 'variable))
 
 (ert-deftest elisp-dev-mcp-test-describe-variable-no-docstring ()
   "Test `describe-variable' MCP handler with undocumented variables."
@@ -1094,8 +1012,7 @@ X and Y are dynamically scoped arguments."
     ;; Check the response
     (should
      (string=
-      (assoc-default 'name parsed)
-      "elisp-dev-mcp-test--undocumented-var"))
+      (assoc-default 'name parsed) "elisp-dev-mcp-test--undocumented-var"))
     (should (eq (assoc-default 'bound parsed) t))
     (should (string= (assoc-default 'value-type parsed) "integer"))
     ;; Documentation should be null for undocumented variables
@@ -1105,13 +1022,11 @@ X and Y are dynamically scoped arguments."
 
 (ert-deftest elisp-dev-mcp-test-describe-variable-empty-docstring ()
   "Test `describe-variable' MCP handler with empty docstring variables."
-  (let
-      ((parsed
-        (elisp-dev-mcp-test--get-parsed-response
-         "elisp-describe-variable"
-         '((variable
-            .
-            "elisp-dev-mcp-no-checkdoc-test--empty-docstring-var")))))
+  (let ((parsed
+         (elisp-dev-mcp-test--get-parsed-response
+          "elisp-describe-variable"
+          '((variable
+             . "elisp-dev-mcp-no-checkdoc-test--empty-docstring-var")))))
     ;; Check the response
     (should
      (string=
@@ -1130,14 +1045,12 @@ X and Y are dynamically scoped arguments."
           '((variable . "elisp-dev-mcp-test--custom-var")))))
     ;; Check the response
     (should
-     (string=
-      (assoc-default 'name parsed) "elisp-dev-mcp-test--custom-var"))
+     (string= (assoc-default 'name parsed) "elisp-dev-mcp-test--custom-var"))
     (should (eq (assoc-default 'bound parsed) t))
     (should (string= (assoc-default 'value-type parsed) "string"))
     (should
      (string=
-      (assoc-default 'documentation parsed)
-      "A custom variable for testing."))
+      (assoc-default 'documentation parsed) "A custom variable for testing."))
     ;; Should show it's in the test file
     (let ((source-file (assoc-default 'source-file parsed)))
       (should (stringp source-file))
@@ -1158,8 +1071,7 @@ X and Y are dynamically scoped arguments."
     ;; Check the response
     (should
      (string=
-      (assoc-default 'name parsed)
-      "elisp-dev-mcp-test--interactive-var"))
+      (assoc-default 'name parsed) "elisp-dev-mcp-test--interactive-var"))
     (should (eq (assoc-default 'bound parsed) t))
     (should (string= (assoc-default 'value-type parsed) "integer"))
     (should
@@ -1167,9 +1079,7 @@ X and Y are dynamically scoped arguments."
       (assoc-default 'documentation parsed)
       "An interactively defined variable."))
     (should
-     (string=
-      (assoc-default 'source-file parsed)
-      "<interactively defined>"))))
+     (string= (assoc-default 'source-file parsed) "<interactively defined>"))))
 
 (ert-deftest elisp-dev-mcp-test-describe-obsolete-variable ()
   "Test `describe-variable' MCP handler with obsolete variables."
@@ -1179,9 +1089,7 @@ X and Y are dynamically scoped arguments."
           '((variable . "elisp-dev-mcp-test--obsolete-var")))))
     ;; Check the response
     (should
-     (string=
-      (assoc-default 'name parsed)
-      "elisp-dev-mcp-test--obsolete-var"))
+     (string= (assoc-default 'name parsed) "elisp-dev-mcp-test--obsolete-var"))
     (should (eq (assoc-default 'bound parsed) t))
     (should (string= (assoc-default 'value-type parsed) "string"))
     (should
@@ -1197,14 +1105,12 @@ X and Y are dynamically scoped arguments."
       (assoc-default 'obsolete-replacement parsed)
       "elisp-dev-mcp-test--new-var"))))
 
-(ert-deftest elisp-dev-mcp-test-describe-unbound-documented-variable
-    ()
+(ert-deftest elisp-dev-mcp-test-describe-unbound-documented-variable ()
   "Test `describe-variable' MCP handler with unbound but documented variables."
   (let ((parsed
          (elisp-dev-mcp-test--get-parsed-response
           "elisp-describe-variable"
-          '((variable
-             . "elisp-dev-mcp-test--unbound-documented-var")))))
+          '((variable . "elisp-dev-mcp-test--unbound-documented-var")))))
     (should
      (string=
       (assoc-default 'name parsed)
@@ -1225,17 +1131,14 @@ X and Y are dynamically scoped arguments."
   "Test `describe-variable' MCP handler with variable aliases."
   (let ((parsed
          (elisp-dev-mcp-test--get-parsed-response
-          "elisp-describe-variable"
-          '((variable . "elisp-dev-mcp-test--a")))))
-    (should
-     (string= (assoc-default 'name parsed) "elisp-dev-mcp-test--a"))
+          "elisp-describe-variable" '((variable . "elisp-dev-mcp-test--a")))))
+    (should (string= (assoc-default 'name parsed) "elisp-dev-mcp-test--a"))
     (should (eq (assoc-default 'bound parsed) t))
     (should (string= (assoc-default 'value-type parsed) "string"))
     (should (string= (assoc-default 'documentation parsed) "x"))
     (should (eq (assoc-default 'is-alias parsed) t))
     (should
-     (string=
-      (assoc-default 'alias-target parsed) "elisp-dev-mcp-test--b"))))
+     (string= (assoc-default 'alias-target parsed) "elisp-dev-mcp-test--b"))))
 
 (ert-deftest elisp-dev-mcp-test-describe-special-variable ()
   "Test `describe-variable' MCP handler with special variables."
@@ -1254,8 +1157,7 @@ X and Y are dynamically scoped arguments."
           "elisp-describe-variable"
           '((variable . "elisp-dev-mcp-test--custom-var")))))
     (should (eq (assoc-default 'is-custom parsed) t))
-    (should
-     (string= (assoc-default 'custom-group parsed) "elisp-dev-mcp"))))
+    (should (string= (assoc-default 'custom-group parsed) "elisp-dev-mcp"))))
 
 (ert-deftest elisp-dev-mcp-test-describe-custom-variable-type ()
   "Test `describe-variable' returns custom type for defcustom variables."
@@ -1266,8 +1168,7 @@ X and Y are dynamically scoped arguments."
     (should (eq (assoc-default 'is-custom parsed) t))
     (should (string= (assoc-default 'custom-type parsed) "string"))))
 
-(ert-deftest elisp-dev-mcp-test-describe-custom-variable-complex-type
-    ()
+(ert-deftest elisp-dev-mcp-test-describe-custom-variable-complex-type ()
   "Test `describe-variable' returns complex custom type for defcustom vars."
   (let ((parsed
          (elisp-dev-mcp-test--get-parsed-response
@@ -1292,32 +1193,25 @@ X and Y are dynamically scoped arguments."
     (should (stringp (assoc-default 'content parsed)))
     (should (string-match-p "defun" (assoc-default 'content parsed)))
     (should (stringp (assoc-default 'info-ref parsed)))
-    (should
-     (string-match-p "(elisp)" (assoc-default 'info-ref parsed)))))
+    (should (string-match-p "(elisp)" (assoc-default 'info-ref parsed)))))
 
 (ert-deftest elisp-dev-mcp-test-info-lookup-nonexistent-symbol ()
   "Test that `elisp-info-lookup-symbol' handles non-existent symbols."
   (let ((parsed
          (elisp-dev-mcp-test--get-parsed-response
-          "elisp-info-lookup-symbol"
-          '((symbol . "non-existent-symbol-xyz")))))
+          "elisp-info-lookup-symbol" '((symbol . "non-existent-symbol-xyz")))))
     (should (eq (assoc-default 'found parsed) :json-false))
-    (should
-     (string=
-      (assoc-default 'symbol parsed) "non-existent-symbol-xyz"))
+    (should (string= (assoc-default 'symbol parsed) "non-existent-symbol-xyz"))
     (should (stringp (assoc-default 'message parsed)))
-    (should
-     (string-match-p "not found" (assoc-default 'message parsed)))))
+    (should (string-match-p "not found" (assoc-default 'message parsed)))))
 
 (ert-deftest elisp-dev-mcp-test-info-lookup-empty-string ()
   "Test that `elisp-info-lookup-symbol' handles empty string properly."
-  (elisp-dev-mcp-test--verify-empty-name
-   "elisp-info-lookup-symbol" 'symbol))
+  (elisp-dev-mcp-test--verify-empty-name "elisp-info-lookup-symbol" 'symbol))
 
 (ert-deftest elisp-dev-mcp-test-info-lookup-invalid-type ()
   "Test that `elisp-info-lookup-symbol' handles non-string symbols."
-  (elisp-dev-mcp-test--verify-invalid-type
-   "elisp-info-lookup-symbol" 'symbol))
+  (elisp-dev-mcp-test--verify-invalid-type "elisp-info-lookup-symbol" 'symbol))
 
 (ert-deftest elisp-dev-mcp-test-info-lookup-function ()
   "Test `elisp-info-lookup-symbol' with a well-known function."
@@ -1362,9 +1256,8 @@ X and Y are dynamically scoped arguments."
   ;; Test reading mcp-server-lib main file - it's a mandatory dependency.
   (let* ((mcp-dir
           (car
-           (directory-files
-            (expand-file-name "elpa/" user-emacs-directory)
-            t "^mcp-server-lib\\(-\\|$\\)")))
+           (directory-files (expand-file-name "elpa/" user-emacs-directory)
+                            t "^mcp-server-lib\\(-\\|$\\)")))
          (elpa-path (expand-file-name "mcp-server-lib.el" mcp-dir))
          (text (elisp-dev-mcp-test--read-source-file elpa-path)))
     (elisp-dev-mcp-test--verify-mcp-server-lib-source text)))
@@ -1372,36 +1265,32 @@ X and Y are dynamically scoped arguments."
 (ert-deftest elisp-dev-mcp-test-read-source-file-system ()
   "Test that `elisp-read-source-file` can read Emacs system files."
   ;; Test reading a system file that should exist in all Emacs installations.
-  (let*
-      ((located (locate-library "subr"))
-       ;; Handle both .el and .el.gz files by stripping extensions properly
-       (base-path
-        (if (string-suffix-p ".gz" located)
-            ;; For .el.gz or .elc.gz: strip .gz, then strip .el/.elc
-            (file-name-sans-extension
-             (file-name-sans-extension located))
-          ;; For .el or .elc: just strip the extension
-          (file-name-sans-extension located)))
-       ;; Check which file actually exists (.el or .el.gz)
-       (el-path (concat base-path ".el"))
-       (el-gz-path (concat base-path ".el.gz"))
-       (system-file
-        (cond
-         ((file-exists-p el-path)
-          el-path)
-         ((file-exists-p el-gz-path)
-          el-gz-path)
-         (t
-          (error "Neither %s nor %s exists" el-path el-gz-path))))
-       (text (elisp-dev-mcp-test--read-source-file system-file)))
+  (let* ((located (locate-library "subr"))
+         ;; Handle both .el and .el.gz files by stripping extensions properly
+         (base-path
+          (if (string-suffix-p ".gz" located)
+              ;; For .el.gz or .elc.gz: strip .gz, then strip .el/.elc
+              (file-name-sans-extension (file-name-sans-extension located))
+            ;; For .el or .elc: just strip the extension
+            (file-name-sans-extension located)))
+         ;; Check which file actually exists (.el or .el.gz)
+         (el-path (concat base-path ".el"))
+         (el-gz-path (concat base-path ".el.gz"))
+         (system-file
+          (cond
+           ((file-exists-p el-path)
+            el-path)
+           ((file-exists-p el-gz-path)
+            el-gz-path)
+           (t
+            (error "Neither %s nor %s exists" el-path el-gz-path))))
+         (text (elisp-dev-mcp-test--read-source-file system-file)))
     ;; Should contain typical Emacs system file content
     ;; (works with both compressed .el.gz and uncompressed .el files)
     (should (string-match-p ";;; subr.el" text))
     (should (string-match-p "GNU Emacs" text))))
 
-(ert-deftest
-    elisp-dev-mcp-test-read-source-file-by-library-name-system
-    ()
+(ert-deftest elisp-dev-mcp-test-read-source-file-by-library-name-system ()
   "Test that `elisp-read-source-file` can read system library by name."
   ;; Test reading a system library by name (not absolute path).
   (let ((text (elisp-dev-mcp-test--read-source-file "subr")))
@@ -1410,15 +1299,13 @@ X and Y are dynamically scoped arguments."
     ;; Should contain typical system library content
     (should (string-match-p "GNU Emacs" text))))
 
-(ert-deftest elisp-dev-mcp-test-read-source-file-by-library-name-elpa
-    ()
+(ert-deftest elisp-dev-mcp-test-read-source-file-by-library-name-elpa ()
   "Test that `elisp-read-source-file` can read ELPA library by name."
   ;; Test reading an ELPA package by library name.
   ;; In test environments, we need to ensure locate-library finds the package
   ;; in the test package directory, not in the user's global emacs directory.
   ;; We do this by temporarily modifying load-path.
-  (let* ((test-pkg-dir
-          (expand-file-name "elpa/" user-emacs-directory))
+  (let* ((test-pkg-dir (expand-file-name "elpa/" user-emacs-directory))
          ;; Save original load-path
          (original-load-path load-path)
          ;; Build new load-path with only test and system directories
@@ -1431,15 +1318,12 @@ X and Y are dynamically scoped arguments."
            (cl-remove-if
             (lambda (dir)
               (and (stringp dir)
-                   (string-prefix-p
-                    (expand-file-name "~/.emacs.d/") dir)))
+                   (string-prefix-p (expand-file-name "~/.emacs.d/") dir)))
             load-path))))
     (unwind-protect
         (progn
           (setq load-path test-load-path)
-          (let ((text
-                 (elisp-dev-mcp-test--read-source-file
-                  "mcp-server-lib")))
+          (let ((text (elisp-dev-mcp-test--read-source-file "mcp-server-lib")))
             (elisp-dev-mcp-test--verify-mcp-server-lib-source text)))
       ;; Restore original load-path
       (setq load-path original-load-path))))
@@ -1451,20 +1335,15 @@ X and Y are dynamically scoped arguments."
    "nonexistent-library-xyz-12345"
    "Library not found: nonexistent-library-xyz-12345"))
 
-(ert-deftest
-    elisp-dev-mcp-test-read-source-file-by-library-name-elc-gz
-    ()
+(ert-deftest elisp-dev-mcp-test-read-source-file-by-library-name-elc-gz ()
   "Test that `elisp-read-source-file` handles .elc.gz compressed bytecode."
   ;; Test reading a library when locate-library returns .elc.gz.
   ;; This tests the fix for CR-001: proper handling of .elc.gz files.
   ;; The system should correctly resolve .elc.gz -> .el and find the source.
-  (elisp-dev-mcp-test--with-temp-dir temp-dir
-      "elisp-dev-mcp-elc-gz-test"
+  (elisp-dev-mcp-test--with-temp-dir temp-dir "elisp-dev-mcp-elc-gz-test"
     (let* ((lib-name "test-elc-gz-lib")
-           (el-file
-            (expand-file-name (concat lib-name ".el") temp-dir))
-           (elc-file
-            (expand-file-name (concat lib-name ".elc") temp-dir))
+           (el-file (expand-file-name (concat lib-name ".el") temp-dir))
+           (elc-file (expand-file-name (concat lib-name ".elc") temp-dir))
            (elc-gz-file (concat elc-file ".gz"))
            (test-content
             (concat
@@ -1494,10 +1373,8 @@ X and Y are dynamically scoped arguments."
               (should (string-suffix-p ".elc.gz" located)))
             ;; Reading by library name should correctly resolve to .el source
             ;; This verifies CR-001 fix: .elc.gz -> .elc -> .el conversion works
-            (let ((elisp-dev-mcp-additional-allowed-dirs
-                   (list temp-dir)))
-              (let ((text
-                     (elisp-dev-mcp-test--read-source-file lib-name)))
+            (let ((elisp-dev-mcp-additional-allowed-dirs (list temp-dir)))
+              (let ((text (elisp-dev-mcp-test--read-source-file lib-name)))
                 (should (string-match-p "test-elc-gz-lib.el" text))
                 (should (string-match-p "test-func" text)))))
         ;; Restore original load-path
@@ -1509,8 +1386,7 @@ X and Y are dynamically scoped arguments."
   (let ((test-path "relative/path.el")
         (error-pattern
          "Invalid path format: must be absolute path ending in .el"))
-    (elisp-dev-mcp-test--verify-read-source-file-fails
-     test-path error-pattern))
+    (elisp-dev-mcp-test--verify-read-source-file-fails test-path error-pattern))
 
   ;; Test path not ending in .el.
   (let ((error-pattern
@@ -1537,8 +1413,7 @@ X and Y are dynamically scoped arguments."
 (ert-deftest elisp-dev-mcp-test-read-source-file-security ()
   "Test that `elisp-read-source-file` enforces security restrictions."
   ;; Test access outside allowed directories.
-  (let ((error-pattern
-         "Access denied: path outside allowed directories"))
+  (let ((error-pattern "Access denied: path outside allowed directories"))
     (elisp-dev-mcp-test--verify-read-source-file-fails
      "/etc/passwd.el" error-pattern)))
 
@@ -1564,35 +1439,27 @@ X and Y are dynamically scoped arguments."
          test-file "Access denied: path outside allowed directories"))
       ;; Now add the directory to allowed list and verify access works
       (let ((elisp-dev-mcp-additional-allowed-dirs (list temp-dir)))
-        (let ((content
-               (elisp-dev-mcp-test--read-source-file test-file)))
+        (let ((content (elisp-dev-mcp-test--read-source-file test-file)))
           (should (string= content test-content)))))))
 
-(ert-deftest
-    elisp-dev-mcp-test-read-source-file-additional-dirs-security
-    ()
+(ert-deftest elisp-dev-mcp-test-read-source-file-additional-dirs-security ()
   "Test that additional directories don't compromise security."
   (elisp-dev-mcp-test--with-temp-dir temp-dir "elisp-dev-mcp-test"
     (let ((allowed-file (expand-file-name "allowed.el" temp-dir))
           (forbidden-file "/etc/passwd.el"))
       ;; Create test file in allowed directory
       (with-temp-file allowed-file
-        (insert
-         ";;; allowed.el --- Allowed file\n(provide 'allowed)\n"))
+        (insert ";;; allowed.el --- Allowed file\n(provide 'allowed)\n"))
       ;; Configure additional directory
       (let ((elisp-dev-mcp-additional-allowed-dirs (list temp-dir)))
         ;; Should be able to read allowed file
-        (let ((content
-               (elisp-dev-mcp-test--read-source-file allowed-file)))
+        (let ((content (elisp-dev-mcp-test--read-source-file allowed-file)))
           (should (string-match-p "allowed.el" content)))
         ;; Should still be denied access to system files
         (elisp-dev-mcp-test--verify-read-source-file-fails
-         forbidden-file
-         "Access denied: path outside allowed directories")))))
+         forbidden-file "Access denied: path outside allowed directories")))))
 
-(ert-deftest
-    elisp-dev-mcp-test-read-source-file-multiple-additional-dirs
-    ()
+(ert-deftest elisp-dev-mcp-test-read-source-file-multiple-additional-dirs ()
   "Test that multiple additional directories work correctly."
   (elisp-dev-mcp-test--with-temp-dir temp-dir1 "elisp-dev-mcp-test1"
     (elisp-dev-mcp-test--with-temp-dir temp-dir2 "elisp-dev-mcp-test2"
@@ -1600,24 +1467,19 @@ X and Y are dynamically scoped arguments."
             (test-file2 (expand-file-name "package2.el" temp-dir2)))
         ;; Create test files
         (with-temp-file test-file1
-          (insert
-           ";;; package1.el --- Package 1\n(provide 'package1)\n"))
+          (insert ";;; package1.el --- Package 1\n(provide 'package1)\n"))
         (with-temp-file test-file2
-          (insert
-           ";;; package2.el --- Package 2\n(provide 'package2)\n"))
+          (insert ";;; package2.el --- Package 2\n(provide 'package2)\n"))
         ;; Configure multiple additional directories
         (let ((elisp-dev-mcp-additional-allowed-dirs
                (list temp-dir1 temp-dir2)))
           ;; Should be able to read from both directories
-          (let ((content1
-                 (elisp-dev-mcp-test--read-source-file test-file1))
-                (content2
-                 (elisp-dev-mcp-test--read-source-file test-file2)))
+          (let ((content1 (elisp-dev-mcp-test--read-source-file test-file1))
+                (content2 (elisp-dev-mcp-test--read-source-file test-file2)))
             (should (string-match-p "package1.el" content1))
             (should (string-match-p "package2.el" content2))))))))
 
-(ert-deftest
-    elisp-dev-mcp-test-read-source-file-additional-dirs-normalization
+(ert-deftest elisp-dev-mcp-test-read-source-file-additional-dirs-normalization
     ()
   "Test additional directories are normalized via `file-truename'."
   (elisp-dev-mcp-test--with-temp-dir temp-dir "elisp-dev-mcp-test"
@@ -1631,12 +1493,10 @@ X and Y are dynamically scoped arguments."
           ";;; normalize-test.el --- Normalization test\n"
           "(provide 'normalize-test)\n")))
       ;; Configure directory without trailing slash
-      (let ((elisp-dev-mcp-additional-allowed-dirs
-             (list dir-without-slash)))
+      (let ((elisp-dev-mcp-additional-allowed-dirs (list dir-without-slash)))
         ;; Should still be able to read the file: path normalization should
         ;; work without the trailing slash.
-        (let ((content
-               (elisp-dev-mcp-test--read-source-file test-file)))
+        (let ((content (elisp-dev-mcp-test--read-source-file test-file)))
           (should (string-match-p "normalize-test.el" content)))))))
 
 (ert-deftest elisp-dev-mcp-test-describe-bytecode-function ()
@@ -1644,18 +1504,13 @@ X and Y are dynamically scoped arguments."
   (let ((text
          (elisp-dev-mcp-test--with-bytecode-describe-function
           "elisp-dev-mcp-bytecode-test--with-header")))
-    (should
-     (string-match-p "elisp-dev-mcp-bytecode-test--with-header" text))
+    (should (string-match-p "elisp-dev-mcp-bytecode-test--with-header" text))
     (should (string-match-p "byte-compiled" text))
     (should
-     (string-match-p
-      "A byte-compiled function with header comment" text))
-    (should
-     (string-match-p "elisp-dev-mcp-bytecode-test\\.el" text))))
+     (string-match-p "A byte-compiled function with header comment" text))
+    (should (string-match-p "elisp-dev-mcp-bytecode-test\\.el" text))))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-bytecode-function-definition-with-header
-    ()
+(ert-deftest elisp-dev-mcp-test-get-bytecode-function-definition-with-header ()
   "Test `get-function-definition' with byte-compiled function with header."
   (let* ((fields
           (elisp-dev-mcp-test--definition-fields
@@ -1668,19 +1523,14 @@ X and Y are dynamically scoped arguments."
     (should (= start-line 33))
     (should (= end-line 38))
     (should
-     (string-match-p
-      ";; Header comment for byte-compiled function" source))
+     (string-match-p ";; Header comment for byte-compiled function" source))
     (should
      (string-match-p
-      ";; This should be preserved in the function definition"
-      source))
+      ";; This should be preserved in the function definition" source))
     (should
-     (string-match-p
-      "defun elisp-dev-mcp-bytecode-test--with-header" source))))
+     (string-match-p "defun elisp-dev-mcp-bytecode-test--with-header" source))))
 
-(ert-deftest
-    elisp-dev-mcp-test-get-bytecode-function-definition-no-docstring
-    ()
+(ert-deftest elisp-dev-mcp-test-get-bytecode-function-definition-no-docstring ()
   "Test `get-function-definition' with byte-compiled function w/o docstring."
   (elisp-dev-mcp-test--with-bytecode-file
     (elisp-dev-mcp-test--with-server
@@ -1696,8 +1546,7 @@ X and Y are dynamically scoped arguments."
            "(defun elisp-dev-mcp-bytecode-test--no-docstring (a b)\n"
            "  (* a b))")))))))
 
-(ert-deftest elisp-dev-mcp-test-get-bytecode-function-empty-docstring
-    ()
+(ert-deftest elisp-dev-mcp-test-get-bytecode-function-empty-docstring ()
   "Test `get-function-definition' with byte-compiled empty docstring function."
   (let* ((parsed-resp
           (elisp-dev-mcp-test--with-bytecode-get-definition
@@ -1734,25 +1583,21 @@ the same version; drift between them leads to MELPA/Eask metadata
 inconsistencies at release time, to a wrong `serverInfo.version' over
 the protocol, and to changelog/release-state confusion."
   (let* ((eask-content (elisp-dev-mcp-test--read-repo-file "Eask"))
-         (el-content
-          (elisp-dev-mcp-test--read-repo-file "elisp-dev-mcp.el"))
+         (el-content (elisp-dev-mcp-test--read-repo-file "elisp-dev-mcp.el"))
          (news-content (elisp-dev-mcp-test--read-repo-file "NEWS"))
          (eask-version
-          (and (string-match
-                "(package[ \t\n]+\"[^\"]+\"[ \t\n]+\"\\([^\"]+\\)\""
-                eask-content)
-               (match-string 1 eask-content)))
+          (and
+           (string-match
+            "(package[ \t\n]+\"[^\"]+\"[ \t\n]+\"\\([^\"]+\\)\"" eask-content)
+           (match-string 1 eask-content)))
          (el-version
-          (and (string-match
-                "^;;[ \t]+Version:[ \t]+\\(\\S-+\\)" el-content)
+          (and (string-match "^;;[ \t]+Version:[ \t]+\\(\\S-+\\)" el-content)
                (match-string 1 el-content)))
          (reg-version
-          (and (string-match
-                "^[ \t]+:version[ \t]+\"\\([^\"]+\\)\"" el-content)
+          (and (string-match "^[ \t]+:version[ \t]+\"\\([^\"]+\\)\"" el-content)
                (match-string 1 el-content)))
          (news-version
-          (and (string-match
-                "^\\* elisp-dev-mcp \\(\\S-+\\)" news-content)
+          (and (string-match "^\\* elisp-dev-mcp \\(\\S-+\\)" news-content)
                (match-string 1 news-content))))
     (should (stringp eask-version))
     (should (stringp el-version))

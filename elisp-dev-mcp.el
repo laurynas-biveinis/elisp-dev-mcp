@@ -182,8 +182,7 @@ MCP Parameters:
            (let ((standard-output (current-buffer)))
              (describe-function-1 sym)
              (buffer-string)))
-       (mcp-server-lib-tool-throw
-        (format "Function %s is void" function))))))
+       (mcp-server-lib-tool-throw (format "Function %s is void" function))))))
 
 ;;; Function Definition Helpers
 
@@ -202,10 +201,7 @@ FILE-PATH, START-LINE, and END-LINE specify source location information."
              (not (string-match-p "defalias" source)))
         ;; Generate synthetic defalias form
         (let ((func-def
-               (format "(defalias '%s #'%s %S)"
-                       function
-                       aliased-to
-                       doc)))
+               (format "(defalias '%s #'%s %S)" function aliased-to doc)))
           (elisp-dev-mcp--json-encode-source-location
            func-def file-path start-line end-line))
       ;; Pass through original source
@@ -253,8 +249,7 @@ Returns nil if FN is not a function."
        (format "Don't know how to extract body from function type: %s"
                (type-of fn)))))))
 
-(defun elisp-dev-mcp--reconstruct-function-definition
-    (fn-name args doc body)
+(defun elisp-dev-mcp--reconstruct-function-definition (fn-name args doc body)
   "Reconstruct a function definition from its runtime components.
 This is used for interactively defined functions where the source file
 is not available.  Creates a synthetic defun form.
@@ -268,14 +263,12 @@ BODY is the list of body expressions."
      (format "Failed to extract body for function %s" fn-name)))
   (let ((defun-form
          `(defun ,(intern fn-name) ,(or args '())
-            ,@
-            (when (elisp-dev-mcp--non-empty-docstring-p doc)
-              (list doc))
+            ,@(when (elisp-dev-mcp--non-empty-docstring-p doc)
+                (list doc))
             ,@body)))
     (pp-to-string defun-form)))
 
-(defun elisp-dev-mcp--get-function-definition-interactive
-    (fn-name sym fn)
+(defun elisp-dev-mcp--get-function-definition-interactive (fn-name sym fn)
   "Handle interactively defined function FN-NAME.
 SYM is the function symbol, FN is the function object.
 Returns JSON response for an interactively defined function."
@@ -300,8 +293,7 @@ Returns the group name as a string, or nil if not found."
      (lambda (group-sym)
        (when (get group-sym 'custom-group)
          (dolist (member (get group-sym 'custom-group))
-           (when (and (eq (car member) sym)
-                      (eq (cadr member) 'custom-variable))
+           (when (and (eq (car member) sym) (eq (cadr member) 'custom-variable))
              (throw 'found (symbol-name group-sym)))))))
     nil))
 
@@ -317,8 +309,7 @@ Returns the position of the first comment line, or POINT if no comments found."
     (if (looking-at "^[ \t]*;;")
         (progn
           ;; Find first line of the consecutive comment block
-          (while (and (looking-at "^[ \t]*;;")
-                      (> (forward-line -1) -1)))
+          (while (and (looking-at "^[ \t]*;;") (> (forward-line -1) -1)))
           ;; We went one line too far back
           (forward-line 1)
           (point))
@@ -376,31 +367,25 @@ VARIABLE is the variable name string, PROPS is an alist of properties."
     (json-encode
      `((name . ,variable)
        (bound . ,(elisp-dev-mcp--json-bool bound-p))
-       ,@
-       (when bound-p
-         `((value-type
-            .
-            ,(symbol-name
-              (type-of (symbol-value (intern variable)))))))
+       ,@(when bound-p
+           `((value-type
+              .
+              ,(symbol-name (type-of (symbol-value (intern variable)))))))
        (documentation . ,doc)
        (source-file . ,(or file "<interactively defined>"))
        (is-custom . ,(elisp-dev-mcp--json-bool custom-p))
-       ,@
-       (when custom-group
-         `((custom-group . ,custom-group)))
-       ,@
-       (when custom-type
-         `((custom-type . ,(format "%S" custom-type))))
+       ,@(when custom-group
+           `((custom-group . ,custom-group)))
+       ,@(when custom-type
+           `((custom-type . ,(format "%S" custom-type))))
        (is-obsolete . ,(elisp-dev-mcp--json-bool obsolete))
        (is-alias . ,(elisp-dev-mcp--json-bool is-alias))
-       ,@
-       (when obsolete
-         `((obsolete-since . ,(nth 2 obsolete))
-           (obsolete-replacement . ,(nth 0 obsolete))))
+       ,@(when obsolete
+           `((obsolete-since . ,(nth 2 obsolete))
+             (obsolete-replacement . ,(nth 0 obsolete))))
        (is-special . ,(elisp-dev-mcp--json-bool is-special))
-       ,@
-       (when is-alias
-         `((alias-target . ,(symbol-name alias-target))))))))
+       ,@(when is-alias
+           `((alias-target . ,(symbol-name alias-target))))))))
 
 (defun elisp-dev-mcp--describe-variable (variable)
   "Get information about Emacs Lisp VARIABLE without exposing its value.
@@ -435,8 +420,7 @@ IS-ALIAS and ALIASED-TO are used for special handling of aliases."
       (with-temp-buffer
         (insert-file-contents actual-file)
         (goto-char (point-min))
-        (let ((def-pos
-               (find-function-search-for-symbol sym nil func-file)))
+        (let ((def-pos (find-function-search-for-symbol sym nil func-file)))
           (unless def-pos
             (mcp-server-lib-tool-throw
              (format "Could not locate definition for %s" fn-name)))
@@ -445,16 +429,14 @@ IS-ALIAS and ALIASED-TO are used for special handling of aliases."
           ;; Find the start point including any header comments
           (let* ((func-point (point))
                  (start-point
-                  (elisp-dev-mcp--find-header-comment-start
-                   func-point))
+                  (elisp-dev-mcp--find-header-comment-start func-point))
                  (end-point
                   (progn
                     (goto-char func-point)
                     (forward-sexp)
                     (point)))
                  (source-info
-                  (elisp-dev-mcp--extract-source-region
-                   start-point end-point)))
+                  (elisp-dev-mcp--extract-source-region start-point end-point)))
 
             ;; Return the result, with special handling for aliases
             (if is-alias
@@ -480,8 +462,7 @@ Returns (fn is-alias aliased-to) or nil if not a function."
            (aliased-to (and is-alias (symbol-name fn))))
       (list fn is-alias aliased-to))))
 
-(defun elisp-dev-mcp--get-function-definition-dispatch
-    (function sym fn-info)
+(defun elisp-dev-mcp--get-function-definition-dispatch (function sym fn-info)
   "Dispatch to appropriate handler based on function type.
 FUNCTION is the function name string.
 SYM is the function symbol.
@@ -515,8 +496,7 @@ FN-INFO is the result from `elisp-dev-mcp--extract-function-info`."
 
      ;; Interactive function
      (t
-      (elisp-dev-mcp--get-function-definition-interactive
-       function sym fn)))))
+      (elisp-dev-mcp--get-function-definition-interactive function sym fn)))))
 
 (defun elisp-dev-mcp--get-function-definition (function)
   "Get the source code definition for Emacs Lisp FUNCTION.
@@ -526,10 +506,8 @@ MCP Parameters:
   (let* ((sym (elisp-dev-mcp--validate-symbol function "function" t))
          (fn-info (elisp-dev-mcp--extract-function-info sym)))
     (unless fn-info
-      (mcp-server-lib-tool-throw
-       (format "Function %s is not found" function)))
-    (elisp-dev-mcp--get-function-definition-dispatch
-     function sym fn-info)))
+      (mcp-server-lib-tool-throw (format "Function %s is not found" function)))
+    (elisp-dev-mcp--get-function-definition-dispatch function sym fn-info)))
 
 ;;; Info Documentation Helpers
 
@@ -603,12 +581,10 @@ Returns an alist with lookup results or nil if not found."
                   (setq node (match-string 2))
                   ;; Remove .info extension if present
                   (when (string-match "\\.info\\'" manual)
-                    (setq manual
-                          (substring manual 0 (match-beginning 0)))))
+                    (setq manual (substring manual 0 (match-beginning 0)))))
 
                 ;; Extract content
-                (setq content
-                      (elisp-dev-mcp--extract-info-node-content)))))
+                (setq content (elisp-dev-mcp--extract-info-node-content)))))
 
           ;; Return results if we found something
           (when (and node content)
@@ -636,8 +612,7 @@ MCP Parameters:
          (json-encode result)
        (elisp-dev-mcp--json-encode-not-found
         symbol
-        (format "Symbol '%s' not found in Elisp Info documentation"
-                symbol))))))
+        (format "Symbol '%s' not found in Elisp Info documentation" symbol))))))
 
 (defun elisp-dev-mcp--library-name-p (name)
   "Return non-nil if NAME is a library name, not a file path.
@@ -665,8 +640,7 @@ Example transformations:
   `locate-library' returns /path/file.elc.gz → /path/file.el (or .el.gz)"
   (let ((library-path (locate-library library-name)))
     (unless library-path
-      (mcp-server-lib-tool-throw
-       (format "Library not found: %s" library-name)))
+      (mcp-server-lib-tool-throw (format "Library not found: %s" library-name)))
     ;; Remove .gz extension first if present
     ;; This must be done before .elc conversion to handle .elc.gz correctly
     (when (string-suffix-p ".gz" library-path)
@@ -686,9 +660,8 @@ Example transformations:
              nil))))
       (unless actual-file
         (mcp-server-lib-tool-throw
-         (format
-          "Source file not found for library %s (tried %s and %s.gz)"
-          library-name library-path library-path)))
+         (format "Source file not found for library %s (tried %s and %s.gz)"
+                 library-name library-path library-path)))
       actual-file)))
 
 (defun elisp-dev-mcp--read-source-file (library-or-path)
@@ -708,8 +681,7 @@ MCP Parameters:
    ;; 1. Resolve library name to absolute path if needed
    (let ((file-path
           (if (elisp-dev-mcp--library-name-p library-or-path)
-              (elisp-dev-mcp--resolve-library-to-source-path
-               library-or-path)
+              (elisp-dev-mcp--resolve-library-to-source-path library-or-path)
             library-or-path)))
 
      ;; 2. Validate input format
@@ -722,8 +694,7 @@ MCP Parameters:
 
      ;; 3. Check for path traversal
      (when (string-match-p "\\.\\." file-path)
-       (mcp-server-lib-tool-throw
-        "Path contains illegal '..' traversal"))
+       (mcp-server-lib-tool-throw "Path contains illegal '..' traversal"))
 
      ;; 4. Resolve symlinks and validate location
      (let* ((true-path (file-truename file-path))
@@ -733,8 +704,7 @@ MCP Parameters:
               ;; Current package-user-dir
               (when (boundp 'package-user-dir)
                 (list
-                 (file-truename
-                  (file-name-as-directory package-user-dir))))
+                 (file-truename (file-name-as-directory package-user-dir))))
               ;; All dirs from package-directory-list
               (mapcar
                (lambda (dir)
@@ -744,8 +714,7 @@ MCP Parameters:
               (when elisp-dev-mcp--system-lisp-dir
                 (list
                  (file-truename
-                  (file-name-as-directory
-                   elisp-dev-mcp--system-lisp-dir))))
+                  (file-name-as-directory elisp-dev-mcp--system-lisp-dir))))
               ;; User-configured additional directories
               (mapcar
                (lambda (dir)
